@@ -1,0 +1,86 @@
+{
+  "_aciklama": "Filmdeki tüm metinler bu dosyada. Metni değiştirin, ardından build/build.py ile yeniden render alın. Süreler saniye cinsindendir.",
+  "kaynak_klasoru": "/root/.claude/uploads/7c071fb1-6e0d-59a7-998b-7a910ac61420",
+  "font": {
+    "bold": "/usr/share/fonts/opentype/inter/Inter-Bold.otf",
+    "semibold": "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf",
+    "regular": "/usr/share/fonts/opentype/inter/Inter-Regular.otf"
+  },
+  "renk": {
+    "arka_plan": "#15181C",
+    "metin": "#F3F1EC",
+    "vurgu": "#F5B800"
+  },
+  "sahneler": [
+    {
+      "id": "acilis",
+      "tip": "dikey_acilis",
+      "dosya": "32f1a9c9-IMG_5651.mov",
+      "baslangic": 0.0,
+      "sure": 5.0,
+      "baslik": "Depo içi taşıma",
+      "alt_baslik": "Kafesli taşıma arabaları, sahada"
+    },
+    {
+      "id": "lazer_yol",
+      "tip": "tam_kadraj",
+      "dosya": "498d3a80-IMG_5665.mov",
+      "baslangic": 0.5,
+      "sure": 5.0,
+      "kirpma_y": 880,
+      "metin": "Lazer ışığı ve zemin çizgileri eşliğinde"
+    },
+    {
+      "id": "raf_sirasi",
+      "tip": "tam_kadraj",
+      "dosya": "395d7d4d-IMG_5662.mov",
+      "baslangic": 0.0,
+      "sure": 6.4,
+      "kirpma_y": 880,
+      "metin": "Raf sıraları arasında ilerleme"
+    },
+    {
+      "id": "yuk_detay",
+      "tip": "tam_kadraj",
+      "dosya": "8f9de96c-IMG_5654.mov",
+      "baslangic": 14.0,
+      "sure": 7.0,
+      "kirpma_y": 880,
+      "metin": "Kafesli arabayı taşıyan robot"
+    },
+    {
+      "id": "kapi_onu",
+      "tip": "tam_kadraj",
+      "dosya": "591604d3-IMG_5660.mov",
+      "baslangic": 4.0,
+      "sure": 6.0,
+      "kirpma_y": 880,
+      "metin": "Depo sahasında taşıma"
+    },
+    {
+      "id": "yukleme_alani",
+      "tip": "tam_kadraj",
+      "dosya": "a238ab17-IMG_5656.mov",
+      "baslangic": 4.0,
+      "sure": 6.0,
+      "kirpma_y": 880,
+      "metin": "Yükleme kapıları önünde manevra"
+    },
+    {
+      "id": "hedef",
+      "tip": "tam_kadraj",
+      "dosya": "f6d78c9c-IMG_5661.mov",
+      "baslangic": 0.0,
+      "sure": 5.0,
+      "kirpma_y": 880,
+      "metin": "Yükü hedefe doğru taşır"
+    },
+    {
+      "id": "kapanis",
+      "tip": "kapanis",
+      "sure": 4.0,
+      "baslik": "Depo içi taşıma",
+      "alt_baslik": "Taşıma robotu · Kafesli araba · Raf sıraları"
+    }
+  ]
+}
