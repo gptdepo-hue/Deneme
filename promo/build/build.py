@@ -2,11 +2,12 @@
 """Depo içi taşıma tanıtım filmi derleyici.
 
 Kullanım (proje kökünden):
-    python3 promo/build/build.py
+    python3 promo/build/build.py          # yatay 1920x1080 -> cikti/tanitim_filmi.mp4
+    python3 promo/build/build.py dikey    # dikey 1080x1920 -> cikti/tanitim_filmi_dikey.mp4
 
 Ortam değişkeni SOURCE_DIR verilirse orijinal .mov klasörü onunla değiştirilir.
 Metinler: promo/content/metinler.json
-Çıktı:    promo/cikti/tanitim_filmi.mp4  (1920x1080, H.264, 30 fps, ses yok)
+Ses yok; H.264, yuv420p, 30 fps.
 """
 import json
 import os
@@ -21,10 +22,16 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTENT = json.loads((ROOT / "content" / "metinler.json").read_text(encoding="utf-8"))
 SRC = pathlib.Path(os.environ.get("SOURCE_DIR", CONTENT["kaynak_klasoru"]))
 WORK = ROOT / "build" / "_work"
-OUT = ROOT / "cikti" / "tanitim_filmi.mp4"
-W, H, FPS = 1920, 1080, 30
+
+FORMAT = sys.argv[1] if len(sys.argv) > 1 else "yatay"
+if FORMAT not in ("yatay", "dikey"):
+    raise SystemExit("Biçim 'yatay' veya 'dikey' olmalı.")
+DIKEY = FORMAT == "dikey"
+W, H = (1080, 1920) if DIKEY else (1920, 1080)
+OUT = ROOT / "cikti" / ("tanitim_filmi_dikey.mp4" if DIKEY else "tanitim_filmi.mp4")
+FPS = 30
 XFADE_D = 0.5          # standart geçiş süresi (sn)
-OPEN_XFADE_D = 0.6     # açılıştan ilk yatay plana kaydırma geçişi
+OPEN_XFADE_D = 0.6     # açılıştan ilk plana kaydırma geçişi
 TEXT_FADE = 0.45
 
 FONT = CONTENT["font"]
@@ -64,15 +71,17 @@ def canvas(bg=None):
 
 
 def caption_overlay(path, text):
-    """Alt bilgi kutusu: sol altta, yarı saydam koyu zemin, sarı vurgu çizgisi."""
+    """Alt bilgi kutusu. Yatay: sol altta. Dikey: ortada, alt güvenli bölgenin üstünde."""
     img = canvas()
     d = ImageDraw.Draw(img)
-    f = load_font("semibold", 60)
-    lines = wrap(text, f, 1200)
-    pad_x, pad_y, lh = 44, 30, 78
+    f = load_font("semibold", 64 if DIKEY else 60)
+    lines = wrap(text, f, W - 260 if DIKEY else 1200)
+    pad_x, pad_y = 44, 30
+    lh = int(f.size * 1.3)
     box_w = max(f.getlength(l) for l in lines) + pad_x * 2 + 12
     box_h = lh * len(lines) + pad_y * 2 - 14
-    x0, y0 = 130, H - 150 - box_h
+    x0 = (W - box_w) / 2 if DIKEY else 130
+    y0 = H - 330 - box_h if DIKEY else H - 150 - box_h
     d.rectangle([x0, y0, x0 + box_w, y0 + box_h], fill=(*BG, 215))
     d.rectangle([x0, y0, x0 + 12, y0 + box_h], fill=(*ACC, 255))
     for i, l in enumerate(lines):
@@ -81,36 +90,65 @@ def caption_overlay(path, text):
 
 
 def opening_overlay(path, baslik, alt):
-    """Açılış: dikey görüntünün sağında başlık alanı (zemin şeffaf; altta koyu arka plan + video)."""
+    """Açılış metni. Yatay: sağda başlık alanı. Dikey: alt bölgede koyu bant üstünde başlık."""
     img = canvas()
     d = ImageDraw.Draw(img)
-    x = 930
-    d.rectangle([x, 380, x + 96, 388], fill=(*ACC, 255))
-    f1 = load_font("bold", 124)
-    f2 = load_font("regular", 52)
-    lines = wrap(baslik, f1, W - x - 120)
-    y = 420
-    for l in lines:
-        d.text((x, y), l, font=f1, fill=(*FG, 255))
-        y += 140
-    y += 30
-    for l in wrap(alt, f2, W - x - 120):
-        d.text((x, y), l, font=f2, fill=(*FG, 220))
-        y += 70
+    if DIKEY:
+        band_top = H - 760
+        d.rectangle([0, band_top, W, H], fill=(*BG, 205))
+        x = 90
+        d.rectangle([x, band_top + 110, x + 96, band_top + 118], fill=(*ACC, 255))
+        f1 = load_font("bold", 120)
+        f2 = load_font("regular", 56)
+        y = band_top + 160
+        for l in wrap(baslik, f1, W - 2 * x):
+            d.text((x, y), l, font=f1, fill=(*FG, 255))
+            y += 136
+        y += 26
+        for l in wrap(alt, f2, W - 2 * x):
+            d.text((x, y), l, font=f2, fill=(*FG, 220))
+            y += 72
+    else:
+        x = 930
+        d.rectangle([x, 380, x + 96, 388], fill=(*ACC, 255))
+        f1 = load_font("bold", 124)
+        f2 = load_font("regular", 52)
+        y = 420
+        for l in wrap(baslik, f1, W - x - 120):
+            d.text((x, y), l, font=f1, fill=(*FG, 255))
+            y += 140
+        y += 30
+        for l in wrap(alt, f2, W - x - 120):
+            d.text((x, y), l, font=f2, fill=(*FG, 220))
+            y += 70
     img.save(path)
 
 
 def closing_overlay(path, baslik, alt):
     img = canvas(BG + (255,))
     d = ImageDraw.Draw(img)
-    f1 = load_font("bold", 150)
-    f2 = load_font("regular", 54)
-    t_w = f1.getlength(baslik)
-    x = (W - t_w) / 2
-    d.text((x, 420), baslik, font=f1, fill=(*FG, 255))
-    d.rectangle([W / 2 - 60, 620, W / 2 + 60, 628], fill=(*ACC, 255))
-    a_w = f2.getlength(alt)
-    d.text(((W - a_w) / 2, 668), alt, font=f2, fill=(*FG, 230))
+    if DIKEY:
+        f1 = load_font("bold", 120)
+        f2 = load_font("regular", 50)
+        lines = wrap(baslik, f1, W - 160)
+        lh = int(f1.size * 1.15)
+        y = (H - lh * len(lines)) // 2 - 80
+        for l in lines:
+            d.text(((W - f1.getlength(l)) / 2, y), l, font=f1, fill=(*FG, 255))
+            y += lh
+        d.rectangle([W / 2 - 60, y + 30, W / 2 + 60, y + 38], fill=(*ACC, 255))
+        y += 80
+        for l in wrap(alt, f2, W - 200):
+            d.text(((W - f2.getlength(l)) / 2, y), l, font=f2, fill=(*FG, 230))
+            y += 66
+    else:
+        f1 = load_font("bold", 150)
+        f2 = load_font("regular", 54)
+        t_w = f1.getlength(baslik)
+        d.text(((W - t_w) / 2, 420), baslik, font=f1, fill=(*FG, 255))
+        d.rectangle([W / 2 - 60, 620, W / 2 + 60, 628], fill=(*ACC, 255))
+        a_w = f2.getlength(alt)
+        d.text(((W - a_w) / 2, 668), alt, font=f2, fill=(*FG, 230))
     img.save(path)
 
 
@@ -129,23 +167,19 @@ def run(cmd):
         raise SystemExit(f"ffmpeg başarısız: {' '.join(cmd[:6])} ...")
 
 
-def fade_chain(idx, dur):
-    return (f"[{idx}:v]format=rgba,fade=t=in:st=0.5:d={TEXT_FADE}:alpha=1,"
-            f"fade=t=out:st={max(dur - 0.9, 0.6):.3f}:d={TEXT_FADE}:alpha=1[t]")
-
-
 def render_segment(s, idx):
-    """Her sahneyi 1920x1080, 30 fps ara dosya olarak üretir."""
+    """Her sahneyi W x H, 30 fps ara dosya olarak üretir."""
     out = WORK / f"seg_{idx:02d}_{s['id']}.mp4"
     dur = float(s["sure"])
     common = ["-y", "-v", "error"]
     enc = ["-c:v", "libx264", "-crf", "17", "-preset", "medium",
            "-pix_fmt", "yuv420p", "-r", str(FPS), "-an", str(out)]
+    bg_hex = COL["arka_plan"].lstrip("#")
 
     if s["tip"] == "kapanis":
         ov = WORK / f"ov_{s['id']}.png"
         closing_overlay(ov, s["baslik"], s["alt_baslik"])
-        fc = (f"color=c=0x{COL['arka_plan'].lstrip('#')}:s={W}x{H}:r={FPS}:d={dur}[bg];"
+        fc = (f"color=c=0x{bg_hex}:s={W}x{H}:r={FPS}:d={dur}[bg];"
               f"[0:v]format=rgba,fade=t=in:st=0:d=0.8:alpha=1,"
               f"fade=t=out:st={dur - 0.8:.3f}:d=0.8:alpha=1[t];"
               f"[bg][t]overlay=0:0,format=yuv420p[o]")
@@ -161,24 +195,37 @@ def render_segment(s, idx):
     if s["tip"] == "dikey_acilis":
         ov = WORK / f"ov_{s['id']}.png"
         opening_overlay(ov, s["baslik"], s["alt_baslik"])
-        fc = (f"[0:v]{HDR_TO_SDR},scale=608:1080:flags=lanczos,setsar=1[v];"
-              f"color=c=0x{COL['arka_plan'].lstrip('#')}:s={W}x{H}:r={FPS}:d={dur}[bg];"
-              f"[bg][v]overlay=200:0[b];"
-              f"[1:v]format=rgba,fade=t=in:st=0.3:d={TEXT_FADE}:alpha=1,"
-              f"fade=t=out:st={dur - 0.7:.3f}:d=0.4:alpha=1[t];"
-              f"[b][t]overlay=0:0,format=yuv420p[o]")
+        if DIKEY:
+            # Dikey kaynak tam kadraj; koyu bant ve metin üstte değil altta.
+            fc = (f"[0:v]{HDR_TO_SDR},scale={W}:{H}:flags=lanczos,setsar=1[v];"
+                  f"[1:v]format=rgba,fade=t=in:st=0.3:d={TEXT_FADE}:alpha=1,"
+                  f"fade=t=out:st={dur - 0.7:.3f}:d=0.4:alpha=1[t];"
+                  f"[v][t]overlay=0:0,format=yuv420p[o]")
+        else:
+            fc = (f"[0:v]{HDR_TO_SDR},scale=608:1080:flags=lanczos,setsar=1[v];"
+                  f"color=c=0x{bg_hex}:s={W}x{H}:r={FPS}:d={dur}[bg];"
+                  f"[bg][v]overlay=200:0[b];"
+                  f"[1:v]format=rgba,fade=t=in:st=0.3:d={TEXT_FADE}:alpha=1,"
+                  f"fade=t=out:st={dur - 0.7:.3f}:d=0.4:alpha=1[t];"
+                  f"[b][t]overlay=0:0,format=yuv420p[o]")
         run(["ffmpeg", *common, "-ss", f"{ss}", "-i", str(src),
              "-loop", "1", "-framerate", str(FPS), "-i", str(ov),
              "-filter_complex", fc, "-map", "[o]", "-t", str(dur), *enc])
         return out
 
-    # tam_kadraj: dikey kaynaktan 16:9 bant kırpılır, 1920x1080'e ölçeklenir
-    y = int(s.get("kirpma_y", 880))
+    # tam_kadraj
     ov = WORK / f"ov_{s['id']}.png"
     caption_overlay(ov, s["metin"])
-    fc = (f"[0:v]{HDR_TO_SDR},crop=1080:608:0:{y},"
-          f"scale={W}:{H}:flags=lanczos,unsharp=5:5:0.5:5:5:0.0,"
-          f"eq=contrast=1.03:saturation=1.04,format=yuv420p[v];"
+    if DIKEY:
+        # Dikey kaynak 1080x1920: kırpma ve büyütme yok
+        video = (f"[0:v]{HDR_TO_SDR},scale={W}:{H}:flags=lanczos,"
+                 f"unsharp=5:5:0.5:5:5:0.0,eq=contrast=1.03:saturation=1.04,format=yuv420p[v];")
+    else:
+        y = int(s.get("kirpma_y", 880))
+        video = (f"[0:v]{HDR_TO_SDR},crop=1080:608:0:{y},"
+                 f"scale={W}:{H}:flags=lanczos,unsharp=5:5:0.5:5:5:0.0,"
+                 f"eq=contrast=1.03:saturation=1.04,format=yuv420p[v];")
+    fc = (video +
           f"[1:v]format=rgba,fade=t=in:st=0.5:d={TEXT_FADE}:alpha=1,"
           f"fade=t=out:st={max(dur - 0.9, 0.6):.3f}:d={TEXT_FADE}:alpha=1[t];"
           f"[v][t]overlay=0:0,format=yuv420p[o]")
@@ -209,10 +256,7 @@ def main():
     durs = [d for _, d in segs]
     trans = []
     for i in range(1, len(segs)):
-        if i == 1:
-            trans.append((OPEN_XFADE_D, "slideleft"))
-        else:
-            trans.append((XFADE_D, "fade"))
+        trans.append((OPEN_XFADE_D, "slideleft") if i == 1 else (XFADE_D, "fade"))
 
     inputs = []
     for p, _ in segs:
@@ -224,8 +268,6 @@ def main():
         label = f"[x{i}]" if i < len(segs) - 1 else "[vout]"
         parts.append(f"{cur}[{i}:v]xfade=transition={tr}:duration={d}:offset={off:.3f}{label}")
         cur = label
-    if len(segs) == 1:
-        parts.append("[0:v]null[vout]")
     fc = ";".join(parts)
 
     run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", fc,
@@ -235,6 +277,7 @@ def main():
 
     total_expected = sum(durs) - sum(t[0] for t in trans)
     print(f"Tamamlandı: {OUT}")
+    print(f"Biçim: {W}x{H}")
     print(f"Beklenen süre: {total_expected:.2f}s, gerçek: {probe_duration(OUT):.2f}s")
 
 
