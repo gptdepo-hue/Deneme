@@ -7,7 +7,7 @@ Ses yok, metinler ekran kapalıyken de anlaşılacak şekilde ekrana yerleştiri
 
 | Dosya | Açıklama |
 |---|---|
-| `cikti/tanitim_filmi.mp4` | Final film. H.264, yuv420p, 1920×1080, 30 fps, ~40,8 sn, ses yok |
+| `cikti/tanitim_filmi.mp4` | Final film (repoya eklenmedi, `.gitignore`'da; ayrıca teslim edildi). H.264, yuv420p, 1920×1080, 30 fps, ~40,8 sn, ses yok |
 | `content/metinler.json` | **Tüm metinler ve sahne zamanlaması** (tek düzenlenebilir içerik dosyası) |
 | `build/build.py` | Filmi FFmpeg + Pillow ile derleyen betik |
 
